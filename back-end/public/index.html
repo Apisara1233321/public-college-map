@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แผนที่โรงเรียน / วิทยาลัย 3D</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com",
+                "three/addons/": "https://unpkg.com"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <!-- แถบเมนูด้านบนตามภาพออกแบบ -->
+    <header class="top-navbar">
+        <div class="nav-left">
+            <div class="search-wrapper">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="search-input" placeholder="ค้นหาตึก, แผนก...">
+            </div>
+
+            <nav class="nav-tabs">
+                <button class="tab-btn active" data-cat="all">หน้าแรก</button>
+                <div class="dropdown-wrapper">
+                    <button class="tab-btn" id="btn-buildings-tab" data-cat="building">ตึกอาคาร ▾</button>
+                    <!-- กล่องรายการตึกที่เด้งลงมาเมื่อกด "ตึกอาคาร" -->
+                    <div id="building-dropdown" class="dropdown-menu"></div>
+                </div>
+                <button class="tab-btn" data-cat="canteen">โรงอาหาร</button>
+                <button class="tab-btn" data-cat="library">ห้องสมุด</button>
+                <button class="tab-btn" data-cat="parking">ที่จอดรถ</button>
+            </nav>
+        </div>
+        <!-- แถบตกแต่งสีแดงเลือดหมูมุมขวาบน -->
+        <div class="nav-right-accent"></div>
+    </header>
+
+    <!-- การ์ดแสดงข้อมูลตึกด้านขวาตามภาพออกแบบ -->
+    <aside id="info-card" class="info-card">
+        <button id="btn-close-card" class="close-card-btn">✕</button>
+        <div class="card-header">
+            <span class="bldg-icon">🏫</span>
+            <h2 id="card-title">ตึก 1</h2>
+        </div>
+
+        <div class="card-image-box">
+            <img id="card-img" src="" alt="รูปภาพอาคาร" onerror="this.src='https://placehold.coูปภาพอาคาร'">
+        </div>
+
+        <div class="card-details">
+            <div class="pin-row">
+                <span>📍</span>
+                <strong id="card-code">รหัสอาคาร</strong>
+            </div>
+            <div id="card-depts" class="dept-list"></div>
+        </div>
+
+        <div class="card-footer">
+            <button id="btn-navigate" class="nav-action-btn">🧭 นำทาง</button>
+            <div class="arrow-controls">
+                <button id="btn-prev" title="ก่อนหน้า">❮</button>
+                <button id="btn-next" title="ถัดไป">❯</button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ไอคอนรูปคนและกล่องคำแนะนำมุมซ้ายล่าง -->
+    <div class="bottom-left-ui">
+        <button id="btn-person-view" class="person-btn" title="มุมมองระดับสายตา (ประตูหน้า)">🧍</button>
+        <div class="guide-box">
+            <div>↖ หมุนแผนที่ได้ 360°</div>
+            <div>✋ ลากเพื่อเลื่อนแผนที่</div>
+        </div>
+    </div>
+
+    <!-- แถบควบคุมการซูมและหมุนตรงกลางล่าง -->
+    <div class="bottom-center-controls">
+        <button id="btn-auto-rotate" title="หมุนอัตโนมัติ">↻</button>
+        <div class="zoom-pill">
+            <button id="btn-zoom-in" title="ซูมเข้า">+</button>
+            <span id="zoom-percent">100%</span>
+            <button id="btn-zoom-out" title="ซูมออก">−</button>
+        </div>
+        <button id="btn-reset-cam" title="รีเซ็ตมุมกล้อง">⊕</button>
+    </div>
+
+    <!-- พื้นที่แสดงแผนที่ 3D -->
+    <div id="canvas-container"></div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>

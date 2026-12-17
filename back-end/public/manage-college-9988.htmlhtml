@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบจัดการหลังบ้าน | แผนที่วิทยาลัย 3D</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background: #f0f2f5; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 1000px; margin: auto; }
+        input, select, textarea { width: 100%; padding: 10px; margin: 8px 0 15px 0; border: 1px solid #ccc; border-radius: 6px; }
+        button { padding: 10px 18px; background: #004080; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #002b55; }
+        .btn-danger { background: #d9534f; padding: 6px 12px; font-size: 0.85rem; }
+        .header { display: flex; justify-content: space-between; align-items: center; background: #003366; color: white; padding: 15px 25px; border-radius: 10px; margin-bottom: 20px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px; }
+        .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        .card h3 { margin-top: 0; color: #003366; border-bottom: 2px solid #eee; padding-bottom: 8px; }
+        .bldg-card { background: white; padding: 20px; border-radius: 10px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); display: flex; gap: 20px; align-items: flex-start; }
+        .bldg-card img { width: 180px; height: 120px; object-fit: cover; border-radius: 8px; background: #eee; }
+        .bldg-info { flex: 1; }
+        .dept-tag { display: flex; justify-content: space-between; align-items: center; background: #f8f9fa; padding: 8px 12px; border-left: 4px solid #0066cc; margin-top: 6px; border-radius: 4px; }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } .bldg-card { flex-direction: column; } }
+    </style>
+</head>
+<body>
+
+    <div id="admin-panel" class="container">
+        <div class="header">
+            <h2>🛠️ ระบบจัดการข้อมูลแผนที่วิทยาลัย 3D</h2>
+            <a href="/" target="_blank" style="color:white; text-decoration:none; background:#0066cc; padding:8px 15px; border-radius:6px; font-weight:bold;">🌐 ดูหน้าเว็บแผนที่ 3D</a>
+        </div>
+
+        <div class="grid">
+            <div class="card">
+                <h3>🏢 1. เพิ่มอาคารใหม่ + รูปภาพ</h3>
+                <form id="form-building">
+                    <label>เลขตึก / รหัสอาคาร:</label>
+                    <input type="text" name="building_code" placeholder="เช่น อาคาร 1" required>
+                    <label>ชื่ออาคาร:</label>
+                    <input type="text" name="name" placeholder="เช่น อาคารอำนวยการ" required>
+                    <label>ชื่อวัตถุในโมเดล 3D (Mesh Name):</label>
+                    <input type="text" name="mesh_name" placeholder="เช่น Building_01" required>
+                    <div style="display:flex; gap:10px;">
+                        <div style="flex:1;">
+                            <label>พิกัดแกน X (3D):</label>
+                            <input type="number" step="any" name="target_x" placeholder="เช่น -10" required>
+                        </div>
+                        <div style="flex:1;">
+                            <label>พิกัดแกน Z (3D):</label>
+                            <input type="number" step="any" name="target_z" placeholder="เช่น 5" required>
+                        </div>
+                    </div>
+                    <label>จุดเลี้ยวถนน Waypoints (ไม่บังคับ):</label>
+                    <input type="text" name="waypoints" placeholder="เช่น [[0,20], [0,5], [-10,5]]">
+                    <label>อัปโหลดรูปภาพอาคาร:</label>
+                    <input type="file" name="image" accept="image/*">
+                    <button type="submit" style="width:100%;">+ บันทึกอาคารใหม่</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h3>📚 2. เพิ่มแผนก / ห้องเรียนในอาคาร</h3>
+                <form id="form-dept">
+                    <label>เลือกอาคารที่สังกัด:</label>
+                    <select id="select-building" name="building_id" required></select>
+                    <label>ชั้นที่ตั้ง:</label>
+                    <input type="text" name="floor" placeholder="เช่น ชั้น 1 หรือ ชั้น 2" required>
+                    <label>ชื่อแผนกวิชา / หน่วยงาน:</label>
+                    <input type="text" name="dept_name" placeholder="เช่น แผนกเทคโนโลยีสารสนเทศ" required>
+                    <label>รายละเอียดห้องเรียน / บริการ:</label>
+                    <textarea name="detail" rows="3" placeholder="เช่น ห้องพักครู, ห้องปฏิบัติการคอมพิวเตอร์ 201-203"></textarea>
+                    <button type="submit" style="width:100%; background:#28a745;">+ เพิ่มแผนกลงในตึก</button>
+                </form>
+            </div>
+        </div>
+
+        <h3 style="color:#003366;">📋 รายชื่ออาคารและแผนกทั้งหมดในระบบ</h3>
+        <div id="buildings-container"></div>
+    </div>
+
+    <script>
+        async function loadAllData() {
+            const res = await fetch('/api/buildings');
+            const buildings = await res.json();
+
+            const selectEl = document.getElementById('select-building');
+            const containerEl = document.getElementById('buildings-container');
+            selectEl.innerHTML = '';
+            containerEl.innerHTML = '';
+
+            buildings.forEach(function(b) {
+                selectEl.innerHTML += '<option value="' + b.id + '">' + b.building_code + ' - ' + b.name + '</option>';
+
+                let deptsHtml = '';
+                b.departments.forEach(function(d) {
+                    deptsHtml += '<div class="dept-tag">' +
+                        '<div><strong>[' + d.floor + '] ' + d.dept_name + '</strong> - <small>' + d.detail + '</small></div>' +
+                        '<button class="btn-danger" onclick="deleteDept(' + d.id + ')">ลบ</button>' +
+                    '</div>';
+                });
+
+                containerEl.innerHTML += '<div class="bldg-card">' +
+                    '<img src="' + b.image_url + '" onerror="this.src=\'https://placehold.co\'">' +
+                    '<div class="bldg-info">' +
+                        '<div style="display:flex; justify-content:space-between;">' +
+                            '<h4>' + b.building_code + ' : ' + b.name + ' <small style="color:#666;">(Mesh: ' + b.mesh_name + ' | พิกัด: ' + b.target_x + ', ' + b.target_z + ')</small></h4>' +
+                            '<button class="btn-danger" onclick="deleteBuilding(' + b.id + ')">🗑️ ลบตึกนี้</button>' +
+                        '</div>' +
+                        (deptsHtml || '<p style="color:#888; font-size:0.9rem;">ยังไม่มีข้อมูลแผนกในตึกนี้</p>') +
+                    '</div>' +
+                '</div>';
+            });
+        }
+
+        document.getElementById('form-building').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const res = await fetch('/api/admin/buildings', {
+                method: 'POST',
+                body: formData
+            });
+            if (res.ok) {
+                alert('เพิ่มอาคารเรียบร้อย!');
+                e.target.reset();
+                loadAllData();
+            } else {
+                alert('เกิดข้อผิดพลาดในการเพิ่มอาคาร');
+            }
+        });
+
+        document.getElementById('form-dept').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+
+            const res = await fetch('/api/admin/departments', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            if (res.ok) {
+                alert('เพิ่มแผนกเรียบร้อย!');
+                e.target.reset();
+                loadAllData();
+            }
+        });
+
+        async function deleteBuilding(id) {
+            if (!confirm('ยืนยันการลบตึกนี้และแผนกทั้งหมดข้างใน?')) return;
+            await fetch('/api/admin/buildings/' + id, { method: 'DELETE' });
+            loadAllData();
+        }
+
+        async function deleteDept(id) {
+            if (!confirm('ต้องการลบแผนกนี้ใช่ไหม?')) return;
+            await fetch('/api/admin/departments/' + id, { method: 'DELETE' });
+            loadAllData();
+        }
+
+        // โหลดข้อมูลทันทีเมื่อเปิดหน้าเว็บ
+        loadAllData();
+    </script>
+</body>
+</html>
